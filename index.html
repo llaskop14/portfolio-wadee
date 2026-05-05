@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وديع — GradeGuard AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #13110e;
+    --bg2: #1a1612;
+    --bg3: #221e18;
+    --card: #1e1a14;
+    --border: rgba(180,140,60,0.12);
+    --border2: rgba(180,140,60,0.28);
+    --accent: #c9a84c;
+    --accent2: #e8c97a;
+    --accent3: #f0d898;
+    --text: #f5eedc;
+    --text2: #d4c49a;
+    --text3: #a89870;
+    --green: #6dbf8f;
+    --warn: #e8a23a;
+    --danger: #e07070;
+    --glow: rgba(201,168,76,0.12);
+    --font: 'Cairo', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+    --radius: 16px;
+    --radius-sm: 12px;
+    --tr: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  [data-theme="light"] {
+    --bg: #f5f0e8;
+    --bg2: #ede7d8;
+    --bg3: #e4dcc8;
+    --card: #faf6ee;
+    --border: rgba(160,120,40,0.14);
+    --border2: rgba(160,120,40,0.32);
+    --accent: #9a7428;
+    --accent2: #b8922e;
+    --accent3: #c9a84c;
+    --text: #1e1a10;
+    --text2: #5a4e30;
+    --text3: #9a8a60;
+    --glow: rgba(180,140,50,0.1);
+    --green: #3a8f5a;
+    --warn: #c07820;
+    --danger: #b05050;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+    transition: background var(--tr), color var(--tr);
+    position: relative;
+  }
+
+  /* ── BACKGROUND GRID ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(201,168,76,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(201,168,76,0.045) 1px, transparent 1px);
+    background-size: 52px 52px;
+  }
+  [data-theme="light"] body::before {
+    background-image:
+      linear-gradient(rgba(160,120,40,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(160,120,40,0.08) 1px, transparent 1px);
+  }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+  /* ── NAVBAR ── */
+  nav {
+    position: fixed; top: 0; right: 0; left: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 5%; height: 68px;
+    background: rgba(19,17,14,0.8);
+    backdrop-filter: blur(22px);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--tr);
+  }
+  [data-theme="light"] nav { background: rgba(245,240,232,0.88); }
+
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 1.7rem; font-weight: 800; color: var(--text);
+    text-decoration: none;
+  }
+  .logo-g { color: var(--accent); }
+
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    font-size: 1rem; font-weight: 600; color: var(--text2);
+    text-decoration: none; transition: color var(--tr);
+  }
+  .nav-links a:hover, .nav-links a.active { color: var(--accent); }
+
+  .nav-actions { display: flex; align-items: center; gap: 0.8rem; }
+  .theme-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--border2); background: var(--card);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    color: var(--text2); transition: all var(--tr);
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 5px; }
+  .hamburger span { width: 22px; height: 2px; background: var(--text2); border-radius: 2px; }
+
+  .mobile-menu {
+    display: none; position: fixed; top: 68px; right: 0; left: 0;
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 1.5rem 5%; flex-direction: column; gap: 1.2rem; z-index: 999;
+  }
+  .mobile-menu.open { display: flex; }
+  .mobile-menu a { font-size: 1rem; font-weight: 600; color: var(--text2); text-decoration: none; }
+
+  /* ── HERO ── */
+  #hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 110px 5% 80px; overflow: hidden;
+  }
+  #hero-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .hero-glow {
+    position: absolute; top: 100%; left: -10%; /* left for rtl, glow behind content */
+    width: 55vw; height: 100vw;
+    background: radial-gradient(circle, rgba(201,168,76,0.07) 0%, transparent 100%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .hero-content { position: relative; z-index: 1; max-width: 560px; }
+  .hero-visual {
+    position: absolute; left: 5%; top: 50%; transform: translateY(-50%);
+    z-index: 1; width: 420px;
+    opacity: 0; animation: heroVisualIn 1s ease 0.4s forwards;
+  }
+  @keyframes heroVisualIn { from{opacity:0;transform:translateY(calc(-50% + 30px))} to{opacity:1;transform:translateY(-50%)} }
+  @media (max-width:900px) { .hero-visual { display:none; } }
+
+  .hv-card {
+    background: rgba(30,26,20,0.85);
+    border: 1px solid rgba(201,168,76,0.22);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(201,168,76,0.06);
+  }
+  .hv-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    background: rgba(201,168,76,0.07);
+    border-bottom: 1px solid rgba(201,168,76,0.14);
+  }
+  .hv-dots { display:flex; gap:6px; }
+  .hv-dot { width:9px; height:9px; border-radius:50%; }
+  .hv-title { font-family:var(--mono); font-size:0.88rem; color:var(--accent); letter-spacing:0.1em; }
+  .hv-body { padding: 18px; display:flex; flex-direction:column; gap:14px; }
+
+  .hv-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .hv-stat {
+    background: rgba(201,168,76,0.05);
+    border: 1px solid rgba(201,168,76,0.14);
+    border-radius: 10px; padding:14px 10px; text-align:center;
+  }
+  .hv-stat-label { font-size:0.82rem; font-family:var(--mono); color:var(--text2); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:6px; }
+  .hv-stat-val { font-size:1.5rem; font-weight:900; line-height:1; }
+  .hv-stat-val.green { color:var(--green); }
+  .hv-stat-val.warn { color:var(--warn); }
+  .hv-stat-val.danger { color:var(--danger); }
+
+  .hv-chart-wrap { display:grid; grid-template-columns:1.6fr 1fr; gap:10px; }
+
+  .hv-chart {
+    background: rgba(201,168,76,0.04);
+    border: 1px solid rgba(201,168,76,0.12);
+    border-radius: 10px; padding:14px;
+  }
+  .hv-chart-title { font-size:0.82rem; font-family:var(--mono); color:var(--text2); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:10px; }
+
+  .hv-alerts {
+    background: rgba(224,162,58,0.05);
+    border: 1px solid rgba(224,162,58,0.18);
+    border-radius: 10px; padding:14px;
+    display:flex; flex-direction:column; gap:7px;
+  }
+  .hv-alert-title { font-size:0.82rem; font-family:var(--mono); color:var(--warn); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:2px; }
+  .hv-alert-item {
+    font-size:0.82rem; color:var(--text2);
+    background: rgba(224,162,58,0.07);
+    border-radius:6px; padding:7px 10px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .hv-alert-item.danger-item { background: rgba(224,112,112,0.08); color: var(--danger); }
+  .hv-alert-dot { width:6px; height:6px; border-radius:50%; background:var(--warn); flex-shrink:0; }
+  .hv-alert-dot.red { background:var(--danger); }
+
+  .hv-progress-wrap { display:flex; flex-direction:column; gap:8px; }
+  .hv-progress-row { display:flex; align-items:center; gap:10px; }
+  .hv-progress-label { font-size:0.8rem; color:var(--text2); font-family:var(--mono); width:48px; flex-shrink:0; }
+  .hv-progress-track { flex:1; height:5px; background:rgba(201,168,76,0.1); border-radius:3px; overflow:hidden; }
+  .hv-progress-fill { height:100%; border-radius:3px; background:linear-gradient(to left, var(--accent2), var(--accent)); }
+  .hv-progress-pct { font-size:0.8rem; color:var(--accent); font-family:var(--mono); width:32px; text-align:left; }
+
+  .hv-footer { padding:10px 18px; border-top:1px solid rgba(201,168,76,0.1); font-family:var(--mono); font-size:0.82rem; color:rgba(201,168,76,0.5); text-align:center; letter-spacing:0.12em; }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 20px; border-radius: 50px;
+    background: var(--glow); border: 1px solid var(--border2);
+    font-size: 0.95rem; font-weight: 700; color: var(--accent2);
+    margin-bottom: 2rem; letter-spacing: 0.02em;
+  }
+  .badge-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); flex-shrink: 0;
+    animation: pdot 2s ease-in-out infinite;
+  }
+  @keyframes pdot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.75)} }
+
+  .hero-title {
+    font-size: clamp(2.6rem, 6vw, 4.8rem);
+    font-weight: 900; line-height: 1.1;
+    letter-spacing: -0.02em; margin-bottom: 1rem;
+  }
+  .hero-title .name { color: var(--accent); }
+  .hero-sub { font-size: clamp(2.3rem, 2.5vw, 1rem); color: var(--text2); font-weight: 500; margin-bottom: 1.4rem; }
+  .hero-sub .hl { color: var(--accent3); }
+  .hero-desc { font-size: 1.45rem; color: var(--text3); line-height: 1.9; max-width: 540px; margin-bottom: 2.5rem; }
+  .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 26px; border-radius: var(--radius-sm);
+    font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    text-decoration: none; transition: all var(--tr);
+    border: none; font-family: var(--font);
+  }
+  .btn-primary { background: var(--accent); color: #1a1408; box-shadow: 0 4px 26px rgba(201,168,76,0.28); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 34px rgba(201,168,76,0.45); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); background: var(--glow); }
+
+  .hero-scroll {
+    position: absolute; bottom: 2rem; right: 5%;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.78rem; color: var(--text3); font-family: var(--mono);
+  }
+  .scroll-line { width: 36px; height: 1px; background: var(--border2); animation: spulse 2s ease-in-out infinite; }
+  @keyframes spulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+  /* ── SHARED ── */
+  section { padding: 90px 5%; }
+  .divider { width:100%; height:1px; background: linear-gradient(to left, transparent, var(--border2), transparent); }
+  .section-label { display:inline-block; font-family:var(--mono); font-size:0.92rem; color:var(--accent); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:0.7rem; }
+  .section-title { font-size: clamp(1.8rem,4vw,2.8rem); font-weight:900; letter-spacing:-0.03em; line-height:1.1; margin-bottom:0.9rem; }
+  .section-desc { font-size:1.5rem; color:var(--text2); max-width:500px; line-height:1.8; }
+  .fade-in { opacity:0; transform:translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .fade-in.visible { opacity:1; transform:translateY(0); }
+
+  /* ── ABOUT ── */
+  #about { background: var(--bg2); position:relative; overflow:hidden; }
+  #about::before {
+    content:''; position:absolute; bottom:-30%; left:-10%;
+    width:50vw; height:50vw;
+    background: radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 65%);
+    pointer-events:none;
+  }
+  .about-grid { display:grid; grid-template-columns:1fr 1.5fr; gap:4rem; align-items:center; margin-top:4rem; }
+  .about-visual { display:flex; align-items:center; justify-content:center; }
+  .avatar-wrap {
+    width:260px; height:260px; border-radius:28px;
+    background:var(--bg3); border:1px solid var(--border2);
+    display:flex; align-items:center; justify-content:center;
+    position:relative; overflow:hidden;
+  }
+  .avatar-wrap::before {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(201,168,76,0.1), transparent 60%);
+    pointer-events:none;
+  }
+  .about-bio { font-size:1.05rem; color:var(--text2); line-height:1.95; margin-bottom:2.5rem; }
+  .about-bio strong { color:var(--text); font-weight:700; }
+  .stat-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+  .stat-card { background:var(--card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:1.2rem; text-align:center; transition:border-color var(--tr); }
+  .stat-card:hover { border-color:var(--accent); }
+  .stat-num { font-size:1.7rem; font-weight:900; color:var(--accent); display:block; }
+  .stat-label { font-size:0.88rem; color:var(--text3); margin-top:4px; }
+
+  /* ── PROJECT ── */
+  #project { position:relative; overflow:hidden; }
+  .project-card {
+    margin-top:4rem; background:var(--card); border:1px solid var(--border2);
+    border-radius:22px; overflow:hidden;
+    display:grid; grid-template-columns:1fr 1.15fr;
+    transition:border-color var(--tr); position:relative;
+  }
+  .project-card::before { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(135deg, rgba(201,168,76,0.04), transparent 50%); }
+  .project-card:hover { border-color:var(--accent); }
+  .project-visual { padding:2.5rem; background:var(--bg3); display:flex; align-items:center; justify-content:center; }
+  .project-info { padding:2.5rem; }
+  .tech-badges { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:1.4rem; }
+  .badge { padding:5px 15px; border-radius:50px; font-size:0.92rem; font-weight:500; border:1px solid; }
+  .badge-gold { background:var(--glow); border-color:var(--accent); color:var(--accent2); }
+  .badge-warm { background:rgba(224,162,58,0.1); border-color:var(--warn); color:var(--warn); }
+  .badge-green { background:rgba(109,191,143,0.1); border-color:var(--green); color:var(--green); }
+  .project-title { font-size:2rem; font-weight:900; letter-spacing:-0.03em; margin-bottom:0.3rem; }
+  .project-tagline { font-family:var(--mono); font-size:1rem; color:var(--accent); margin-bottom:1.2rem; letter-spacing:0.08em; }
+  .project-desc { font-size:0.95rem; color:var(--text2); line-height:1.85; margin-bottom:1.8rem; }
+  .feature-list { list-style:none; margin-bottom:2rem; }
+  .feature-list li { display:flex; align-items:flex-start; gap:10px; font-size:1rem; color:var(--text2); padding:8px 0; border-bottom:1px solid var(--border); }
+  .feature-list li:last-child { border:none; }
+  .check-icon { color:var(--green); flex-shrink:0; margin-top:3px; }
+  .project-btns { display:flex; gap:1rem; }
+
+  /* ── SKILLS ── */
+  #skills { background:var(--bg2); }
+  .skills-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:1.5rem; margin-top:3.5rem; }
+  .skill-cat { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:1.7rem; transition:border-color var(--tr); }
+  .skill-cat:hover { border-color:var(--border2); }
+  .cat-label { font-size:1.3rem; ; color:var(--text2); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:1.2rem; }
+  .skills-row { display:flex; flex-wrap:wrap; gap:10px; }
+  .skill-pill { display:flex; align-items:center; gap:8px; padding:9px 16px; border-radius:50px; background:var(--bg3); border:1px solid var(--border); font-size:1rem; font-weight:600; color:var(--text2); transition:all var(--tr); cursor:default; }
+  .skill-pill:hover { border-color:var(--accent); color:var(--text); transform:translateY(-2px); }
+
+  /* ── CONTACT ── */
+  #contact { position:relative; overflow:hidden; }
+  #contact::before { content:''; position:absolute; top:0; right:-10%; width:55vw; height:55vw; background:radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 65%); pointer-events:none; }
+  .contact-wrap { margin-top:3.5rem; display:grid; grid-template-columns:1fr 1.2fr; gap:4rem; align-items:start; }
+  .contact-tagline { font-size:1.4rem; color:var(--text2); line-height:1.85; margin-bottom:2rem; }
+  .social-links { display:flex; flex-direction:column; gap:0.9rem; }
+  .social-link { display:flex; align-items:center; gap:14px; padding:13px 18px; border-radius:var(--radius-sm); background:var(--card); border:1px solid var(--border); text-decoration:none; color:var(--text2); font-size:1rem; font-weight:600; transition:all var(--tr); }
+  .social-link:hover { border-color:var(--accent); color:var(--text); transform:translateX(-4px); }
+  .icon-wrap { width:36px; height:36px; border-radius:8px; background:var(--glow); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; color:var(--accent); flex-shrink:0; }
+  .contact-form { display:flex; flex-direction:column; gap:1rem; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-label { font-size:0.95rem; font-weight:700; color:var(--text2); }
+  .form-input, .form-textarea { background:var(--card); border:1px solid var(--border2); border-radius:var(--radius-sm); padding:12px 16px; font-size:0.95rem; color:var(--text); font-family:var(--font); transition:border-color var(--tr); outline:none; }
+  .form-input::placeholder, .form-textarea::placeholder { color:var(--text3); }
+  .form-input:focus, .form-textarea:focus { border-color:var(--accent); }
+  .form-textarea { resize:vertical; min-height:120px; }
+  .btn-send { align-self:flex-start; background:var(--accent); color:#1a1408; padding:13px 30px; border-radius:var(--radius-sm); font-size:0.95rem; font-weight:800; cursor:pointer; border:none; font-family:var(--font); transition:all var(--tr); box-shadow:0 4px 22px rgba(201,168,76,0.25); }
+  .btn-send:hover { transform:translateY(-2px); box-shadow:0 6px 32px rgba(201,168,76,0.45); }
+
+  /* ── FOOTER ── */
+  footer { text-align:center; padding:2rem 5%; border-top:1px solid var(--border); font-size:0.95rem; color:var(--text3); font-family:var(--mono); }
+  footer span { color:var(--accent); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width:900px) {
+    .about-grid, .project-card, .contact-wrap { grid-template-columns:1fr; }
+    .project-visual { order:-1; }
+    .nav-links { display:none; }
+    .hamburger { display:flex; }
+  }
+  @media (max-width:600px) {
+    .stat-cards { grid-template-columns:1fr; }
+    .hero-btns { flex-direction:column; }
+    .btn { width:100%; justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-actions">
+    <button class="theme-btn" id="themeBtn" aria-label="تبديل الثيم">
+      <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+    <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#contact">تواصل</a></li>
+    <li><a href="#skills">المهارات</a></li>
+    <li><a href="#project">المشروع</a></li>
+    <li><a href="#about">عني</a></li>
+  </ul>
+  <a href="#hero" class="nav-logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <path d="M14 2L26 8v12l-12 6L2 20V8L14 2z" stroke="#c9a84c" stroke-width="1.5"/>
+      <path d="M14 2v24M2 8l12 6 12-6" stroke="#c9a84c" stroke-width="1.5"/>
+      <circle cx="14" cy="14" r="3" fill="#c9a84c"/>
+    </svg>
+    <span><span class="logo-g">wad</span>ee</span>
+  </a>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#about" onclick="closeMobile()">عني</a>
+  <a href="#project" onclick="closeMobile()">المشروع</a>
+  <a href="#skills" onclick="closeMobile()">المهارات</a>
+  <a href="#contact" onclick="closeMobile()">تواصل</a>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      🎓 طالب BTEC المستوى الثالث — السنة الأخيرة
+    </div>
+    <h1 class="hero-title">
+      أهلاً، أنا <span class="name">وديع</span> 👋
+    </h1>
+    <p class="hero-sub">طالب تكنولوجيا المعلومات — <span class="hl">مهندس ذكاء اصطناعي مستقبلي</span></p>
+    <p class="hero-desc">
+      طالب في السنة الأخيرة من برنامج BTEC المستوى الثالث، أؤمن بأنّ الذكاء الاصطناعي
+      قادر على تحسين التعليم بشكل جذري، نظام ذكي يحلل بيانات الطالب ويتوقع مستواه الأكاديمي المستقبلي لدعم النجاح وتحسين الأداء.    </p>
+    <div class="hero-btns">
+      <a href="#project" class="btn btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        استكشف GradeGuard AI
+      </a>
+      <a href="#contact" class="btn btn-secondary">
+        تواصل معي
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </a>
+    </div>
+  </div>
+  <!-- HERO VISUAL -->
+  <div class="hero-visual">
+    <div class="hv-card" style="padding:0;overflow:hidden;">
+      <!-- AI Education Illustration -->
+  
+        <defs>
+          <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1a1612"/>
+            <stop offset="100%" stop-color="#13110e"/>
+          </linearGradient>
+          <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#c9a84c"/>
+            <stop offset="100%" stop-color="#e8c97a"/>
+          </linearGradient>
+          <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4dbf8f"/>
+            <stop offset="100%" stop-color="#6dbf8f"/>
+          </linearGradient>
+          <linearGradient id="brainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="rgba(201,168,76,0.18)"/>
+            <stop offset="100%" stop-color="rgba(201,168,76,0.04)"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow2">
+            <feGaussianBlur stdDeviation="6" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Background -->
+        <rect width="420" height="480" fill="url(#bgGrad)"/>
+
+        <!-- Subtle grid -->
+        <g opacity="0.04" stroke="#c9a84c" stroke-width="0.5">
+          <line x1="0" y1="48" x2="420" y2="48"/><line x1="0" y1="96" x2="420" y2="96"/>
+          <line x1="0" y1="144" x2="420" y2="144"/><line x1="0" y1="192" x2="420" y2="192"/>
+          <line x1="0" y1="240" x2="420" y2="240"/><line x1="0" y1="288" x2="420" y2="288"/>
+          <line x1="0" y1="336" x2="420" y2="336"/><line x1="0" y1="384" x2="420" y2="384"/>
+          <line x1="0" y1="432" x2="420" y2="432"/>
+          <line x1="48" y1="0" x2="48" y2="480"/><line x1="96" y1="0" x2="96" y2="480"/>
+          <line x1="144" y1="0" x2="144" y2="480"/><line x1="192" y1="0" x2="192" y2="480"/>
+          <line x1="240" y1="0" x2="240" y2="480"/><line x1="288" y1="0" x2="288" y2="480"/>
+          <line x1="336" y1="0" x2="336" y2="480"/><line x1="384" y1="0" x2="384" y2="480"/>
+        </g>
+
+        <!-- Glow orb behind brain -->
+        <circle cx="210" cy="200" r="110" fill="rgba(201,168,76,0.05)"/>
+        <circle cx="210" cy="200" r="70" fill="rgba(201,168,76,0.04)"/>
+
+        <!-- ── BRAIN SHAPE ── -->
+        <g filter="url(#glow)">
+          <!-- Left hemisphere -->
+          <path d="M210,110 C180,108 155,118 142,135 C128,152 125,172 130,190 C134,205 128,218 132,232 C137,248 150,258 165,262 C175,265 185,263 195,268 L210,270 L210,110Z"
+            fill="url(#brainGrad)" stroke="rgba(201,168,76,0.5)" stroke-width="1.5"/>
+          <!-- Right hemisphere -->
+          <path d="M210,110 C240,108 265,118 278,135 C292,152 295,172 290,190 C286,205 292,218 288,232 C283,248 270,258 255,262 C245,265 235,263 225,268 L210,270 L210,110Z"
+            fill="url(#brainGrad)" stroke="rgba(201,168,76,0.5)" stroke-width="1.5"/>
+          <!-- Stem -->
+          <rect x="202" y="268" width="16" height="22" rx="8" fill="rgba(201,168,76,0.15)" stroke="rgba(201,168,76,0.4)" stroke-width="1.2"/>
+          <!-- Center line -->
+          <line x1="210" y1="115" x2="210" y2="268" stroke="rgba(201,168,76,0.25)" stroke-width="1" stroke-dasharray="4,3"/>
+          <!-- Brain folds left -->
+          <path d="M152,155 Q145,165 152,175 Q159,185 150,196" stroke="rgba(201,168,76,0.35)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M165,175 Q158,188 165,200 Q172,212 163,222" stroke="rgba(201,168,76,0.28)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M180,150 Q174,162 180,173" stroke="rgba(201,168,76,0.25)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <!-- Brain folds right -->
+          <path d="M268,155 Q275,165 268,175 Q261,185 270,196" stroke="rgba(201,168,76,0.35)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M255,175 Q262,188 255,200 Q248,212 257,222" stroke="rgba(201,168,76,0.28)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M240,150 Q246,162 240,173" stroke="rgba(201,168,76,0.25)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        </g>
+
+        <!-- ── NEURAL NETWORK NODES ── -->
+        <!-- Left nodes -->
+        <circle cx="68" cy="150" r="6" fill="rgba(201,168,76,0.2)" stroke="#c9a84c" stroke-width="1.5" filter="url(#glow)"/>
+        <circle cx="68" cy="200" r="6" fill="rgba(201,168,76,0.2)" stroke="#c9a84c" stroke-width="1.5" filter="url(#glow)"/>
+        <circle cx="68" cy="250" r="6" fill="rgba(201,168,76,0.2)" stroke="#c9a84c" stroke-width="1.5" filter="url(#glow)"/>
+        <!-- Right nodes -->
+        <circle cx="352" cy="150" r="6" fill="rgba(109,191,143,0.25)" stroke="#6dbf8f" stroke-width="1.5" filter="url(#glow)"/>
+        <circle cx="352" cy="200" r="6" fill="rgba(109,191,143,0.25)" stroke="#6dbf8f" stroke-width="1.5" filter="url(#glow)"/>
+        <circle cx="352" cy="250" r="6" fill="rgba(109,191,143,0.25)" stroke="#6dbf8f" stroke-width="1.5" filter="url(#glow)"/>
+
+        <!-- Connection lines left → brain -->
+        <line x1="74" y1="150" x2="138" y2="170" stroke="rgba(201,168,76,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="74" y1="200" x2="135" y2="200" stroke="rgba(201,168,76,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="74" y1="250" x2="140" y2="230" stroke="rgba(201,168,76,0.2)" stroke-width="1" stroke-dasharray="4,3"/>
+        <!-- Connection lines right → brain -->
+        <line x1="346" y1="150" x2="282" y2="170" stroke="rgba(109,191,143,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="346" y1="200" x2="285" y2="200" stroke="rgba(109,191,143,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="346" y1="250" x2="280" y2="230" stroke="rgba(109,191,143,0.22)" stroke-width="1" stroke-dasharray="4,3"/>
+
+        <!-- ── INPUT LABELS (left) ── -->
+        
+
+        <!-- ── OUTPUT LABELS (right) ── -->
+        
+
+        <!-- ── SCORE DISPLAY ── -->
+        
+
+        <!-- Accuracy badge -->
+        
+        <!-- ── FLOATING DATA CHIPS ── -->
+        <!-- Python chip -->
+       
+        <!-- Right chips -->
+       
+
+        <!-- ── TITLE ── -->
+       
+
+        <!-- Decorative corner dots -->
+        <circle cx="20" cy="20" r="2.5" fill="rgba(201,168,76,0.4)"/>
+        <circle cx="400" cy="20" r="2.5" fill="rgba(201,168,76,0.4)"/>
+        <circle cx="20" cy="460" r="2.5" fill="rgba(201,168,76,0.4)"/>
+        <circle cx="400" cy="460" r="2.5" fill="rgba(201,168,76,0.4)"/>
+        <rect x="14" y="14" width="392" height="452" rx="16" stroke="rgba(201,168,76,0.12)" stroke-width="1" fill="none"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+  
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="fade-in">
+
+    <h2 class="section-title">من أنا</h2>
+  </div>
+  <div class="about-grid">
+    <div class="about-visual fade-in">
+      <div class="avatar-wrap">
+        <svg viewBox="0 0 200 200" fill="none" width="175">
+          <polygon points="100,18 170,55 170,130 100,167 30,130 30,55" fill="none" stroke="rgba(201,168,76,0.3)" stroke-width="1.5"/>
+          <polygon points="100,38 152,68 152,127 100,157 48,127 48,68" fill="rgba(201,168,76,0.05)" stroke="rgba(201,168,76,0.2)" stroke-width="1"/>
+          <circle cx="100" cy="80" r="22" fill="rgba(201,168,76,0.18)" stroke="#c9a84c" stroke-width="1.5"/>
+          <circle cx="100" cy="76" r="12" fill="rgba(201,168,76,0.28)"/>
+          <path d="M62 148c0-20 17-36 38-36s38 16 38 36" fill="rgba(201,168,76,0.1)" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="170" cy="55" r="3.5" fill="rgba(201,168,76,0.55)"/>
+          <circle cx="30" cy="130" r="3.5" fill="rgba(201,168,76,0.55)"/>
+          <circle cx="170" cy="130" r="2.5" fill="rgba(109,191,143,0.65)"/>
+          <circle cx="100" cy="18" r="3" fill="rgba(240,216,152,0.65)"/>
+          <line x1="170" y1="55" x2="152" y2="68" stroke="rgba(201,168,76,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="30" y1="130" x2="48" y2="127" stroke="rgba(201,168,76,0.2)" stroke-width="1" stroke-dasharray="3,3"/>
+        </svg>
+      </div>
+    </div>
+    <div class="fade-in">
+      <p class="about-bio">
+        أنا <strong>وديع</strong>، طالب في السنة الأخيرة من برنامج <strong>BTEC المستوى الثالث</strong>
+        تخصص تكنولوجيا المعلومات. أحمل شغفاً حقيقياً نحو <strong>الذكاء الاصطناعي</strong> وتعلم الآلة،
+        وأؤمن بأنّ التكنولوجيا يجب أن تُحدث فارقاً ملموساً في حياة الناس.
+        <br><br>
+        <strong>
+مشروع GradeGuard AI هو تجسيد لهذا الإيمان — نظام ذكي يتنبأ بالأداء الأكاديمي للطالب ويساعد في اكتشاف مؤشرات التراجع مبكرًا لتحسين النتائج.
+        </strong>
+      </p>
+      <div class="stat-cards">
+        <div class="stat-card">
+          <span class="stat-num">1</span>
+           <strong><span class="stat-label">مشروع ذكاء اصطناعي</span></strong>
+        </div>
+        <div class="stat-card">
+           <strong><span class="stat-num">L3</span></strong>
+           <strong><span class="stat-label">BTEC  تكنولوجيا المعلومات المستوى الثالث</span></strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">AI</span>
+          <strong><span class="stat-label">هدفي المهني</span></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROJECT -->
+<section id="project">
+  <div class="fade-in">
+
+    <h2 class="section-title">GradeGuard AI</h2>
+   
+  </div>
+  <div class="project-card fade-in">
+    <div class="project-visual">
+      <div style="width:100%;max-width:400px;">
+        <div style="background:rgba(19,17,14,0.95);border:1px solid rgba(201,168,76,0.22);border-radius:16px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,0.6);">
+          <!-- Top bar -->
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 16px;background:rgba(201,168,76,0.07);border-bottom:1px solid rgba(201,168,76,0.14);">
+            
+          <strong> <span style=font-size:0.99rem;color:var(--accent);letter-spacing:0.08em;>نتائج التنبؤ — لبعض الطلاب  </span></strong>
+          </div>
+          <!-- Body -->
+          <div style="padding:16px;display:flex;flex-direction:column;gap:14px;">
+
+            <!-- Radar + legend -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;">
+              <!-- Radar SVG -->
+              <svg viewBox="0 0 160 160" fill="none" style="width:100%;">
+                <!-- Pentagon grid levels -->
+                <g opacity="0.18" stroke="rgba(201,168,76,1)" stroke-width="0.8">
+                  <!-- Level 3 (outer) -->
+                  <polygon points="80,14 138,51 117,117 43,117 22,51" fill="none"/>
+                  <!-- Level 2 -->
+                  <polygon points="80,34 118,58 103,103 57,103 42,58" fill="none"/>
+                  <!-- Level 1 (inner) -->
+                  <polygon points="80,54 98,65 89,89 71,89 62,65" fill="none"/>
+                </g>
+                <!-- Axes -->
+                <g stroke="rgba(201,168,76,0.15)" stroke-width="0.8">
+                  <line x1="80" y1="80" x2="80" y2="14"/>
+                  <line x1="80" y1="80" x2="138" y2="51"/>
+                  <line x1="80" y1="80" x2="117" y2="117"/>
+                  <line x1="80" y1="80" x2="43" y2="117"/>
+                  <line x1="80" y1="80" x2="22" y2="51"/>
+                </g>
+                <!-- Data polygon - student performance -->
+                <polygon points="80,22 128,58 110,108 50,108 32,55" fill="rgba(201,168,76,0.12)" stroke="#c9a84c" stroke-width="1.8"/>
+                <!-- Dots on vertices -->
+                <circle cx="80" cy="22" r="4" fill="#e8c97a"/>
+                <circle cx="128" cy="58" r="4" fill="#e8c97a"/>
+                <circle cx="110" cy="108" r="4" fill="#e8c97a"/>
+                <circle cx="50" cy="108" r="4" fill="#e8c97a"/>
+                <circle cx="32" cy="55" r="4" fill="#e8c97a"/>
+                <!-- Labels -->
+                <text x="80" y="9" text-anchor="middle"  font-size="11" fill="#d4c49a">الدراسة</text>
+                <text x="148" y="40" text-anchor="start"  font-size="11" fill="#d4c49a">الحضور</text>
+              <text x="120" y="128" text-anchor="middle"  font-size="11" fill="#d4c49a">السجل</text>
+                <text x="40" y="128" text-anchor="middle" font-size="11" fill="#d4c49a">النشاط</text>
+                <text x="12" y="40" text-anchor="end" font-size="11" fill="#d4c49a">الإنترنت</text>
+              </svg>
+
+              <!-- Student cards -->
+              <div style="display:flex;flex-direction:column;gap:7px;">
+                <div style=font-size:0.99rem;color:var(--text2);margin-bottom:2px;"> حالة الطلاب</div>
+                <div style="background:rgba(109,191,143,0.09);border:1px solid rgba(109,191,143,0.25);border-radius:8px;padding:8px 10px;">
+                  <div style="font-size:1.2rem;font-weight:700;color:#f0e8d0;">أحمد</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px;">
+                    <span style=font-size:0.99rem;color:var(--green);>ناجح ✓</span>
+                    <span style="font-family:var(--mono);font-size:0.82rem;font-weight:700;color:var(--green);">78</span>
+                  </div>
+                </div>
+                <div style="background:rgba(232,162,58,0.09);border:1px solid rgba(232,162,58,0.25);border-radius:8px;padding:8px 10px;">
+                  <div style="font-size:0.99rem;font-weight:700;color:#f0e8d0;">سارة</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px;">
+                    <span style="font-size:0.99rem;color:var(--warn);">تحسين ⚡</span>
+                    <span style="font-family:var(--mono);font-size:0.82rem;font-weight:700;color:var(--warn);">64</span>
+                  </div>
+                </div>
+                <div style="background:rgba(224,112,112,0.09);border:1px solid rgba(224,112,112,0.28);border-radius:8px;padding:8px 10px;">
+                  <div style="font-size:1.2rem;font-weight:700;color:#f0e8d0;">علي</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px;">
+                    <span style="font-size:0.99rem;color:var(--danger);">خطر ⚠</span>
+                    <span style="font-family:var(--mono);font-size:0.82rem;font-weight:700;color:var(--danger);">51</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Accuracy bar -->
+            <div style="background:rgba(201,168,76,0.05);border:1px solid rgba(201,168,76,0.14);border-radius:10px;padding:12px 14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                 <strong><span style="font-size:1.2rem;color:var(--text2);">دقة النموذج · Linear Regression</span>
+                <span style="font-size:1.2rem;font-weight:700;color:var(--accent);">76%</span>
+              </strong></div>
+              <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+                <div style="width:76%;height:100%;background:linear-gradient(to right,var(--accent),var(--accent2));border-radius:3px;"></div>
+              </div>
+            </div>
+
+          </div>
+          <div style="padding:9px 16px;border-top:1px solid rgba(201,168,76,0.1);font-size:0.78rem;color:rgba(201,168,76,0.55);text-align:center;letter-spacing:0.1em;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="project-info">
+      <div class="tech-badges">
+        <span class="badge badge-gold">تعلم الآلة</span>
+        <span class="badge badge-warm">Python</span>
+        <span class="badge badge-green">تطبيق ويب</span>
+      </div>
+      <h3 class="project-title">GradeGuard AI</h3>
+      <p class="project-tagline"> </p>
+      <p class="project-desc">
+نظام ويب ذكي يستخدم الذكاء الاصطناعي لتحليل بيانات أداء الطلاب والتنبؤ بعلاماتهم المستقبلية. يساعد النظام في اكتشاف مؤشرات التراجع الأكاديمي مبكرًا، مما يتيح للمعلمين والطلاب اتخاذ إجراءات مناسبة في الوقت المناسب..
+      </p>
+      <ul class="feature-list">
+        <li>
+          <svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          التنبؤ بالعلامات باستخدام نماذج تعلم الآلة
+        </li>
+        <li>
+          <svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          إنذارات مبكرة للطلاب المعرّضين للخطر
+        </li>
+        <li>
+          <svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          لوحة تحكم تفاعلية على الويب
+        </li>
+        <li>
+          <svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          مبني بـ Python و scikit-learn
+        </li>
+      </ul>
+      
+        
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="fade-in">
+
+    <h2 class="section-title">المهارات والتقنيات</h2>
+    <p class="section-desc">الأدوات التي أستخدمها لبناء أنظمة ذكية.</p>
+  </div>
+  <div class="skills-grid">
+    <div class="skill-cat fade-in">
+      <p class="cat-label"> لغات البرمجة</p>
+      <div class="skills-row">
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="3" fill="rgba(55,118,171,0.2)"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="700" fill="#3776AB" font-family="monospace">Py</text></svg>
+          Python
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="3" fill="rgba(227,76,38,0.2)"/><text x="12" y="16" text-anchor="middle" font-size="8" font-weight="700" fill="#e34c26" font-family="monospace">H5</text></svg>
+          HTML
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="3" fill="rgba(38,78,228,0.2)"/><text x="12" y="16" text-anchor="middle" font-size="7.5" font-weight="700" fill="#264de4" font-family="monospace">CSS</text></svg>
+          CSS
+        </div>
+      </div>
+    </div>
+    <div class="skill-cat fade-in">
+      <p class="cat-label"> الذكاء الاصطناعي وتعلم الآلة</p>
+      <div class="skills-row">
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(201,168,76,0.15)" stroke="#c9a84c" stroke-width="1.5"/><path d="M8 12h8M12 8v8" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round"/></svg>
+          تعلم الآلة
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24"><rect width="24" height="24" rx="3" fill="rgba(109,191,143,0.18)"/><text x="12" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#6dbf8f" font-family="monospace">sk</text></svg>
+          scikit-learn
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="3" fill="rgba(224,162,58,0.15)"/><text x="12" y="16" text-anchor="middle" font-size="6.5" font-weight="700" fill="#e8a23a" font-family="monospace">DATA</text></svg>
+          تحليل البيانات
+        </div>
+      </div>
+    </div>
+    <div class="skill-cat fade-in">
+      <p class="cat-label"> الأدوات والبيئة</p>
+      <div class="skills-row">
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 6l9-3 9 3v6c0 5.5-3.8 9.7-9 11-5.2-1.3-9-5.5-9-11V6z" fill="rgba(201,168,76,0.15)" stroke="#c9a84c" stroke-width="1.5"/></svg>
+          VS Code
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" fill="rgba(224,162,58,0.25)" stroke="#e8a23a" stroke-width="1.5"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="#e8a23a" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Jupyter
+        </div>
+        <div class="skill-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" stroke="#7a6e55" stroke-width="1.8"/></svg>
+          Git
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="fade-in">
+
+    <h2 class="section-title">لنتواصل</h2>
+  </div>
+  <div class="contact-wrap">
+    <div class="contact-info fade-in">
+      <p class="contact-tagline">
+        أنا منفتح على فرص التدريب والتعاون في مشاريع الذكاء الاصطناعي.
+        إذا كان لديك فكرة أو تريد الحديث عن التقنية — تواصل معي!
+      </p>
+      <div class="social-links">
+        <a href="mailto:your@email.com" class="social-link">
+          <!-- REPLACE THIS LINK -->
+          <div class="icon-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          </div>
+         <div style="font-size: 1.5rem;">    البريد الإلكتروني- ezcwde@gmail.com </div>
+        </a>
+        <a href="#" class="social-link">
+          <!-- REPLACE THIS LINK -->
+          <div class="icon-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+          </div>
+          LinkedIn — وديع
+        </a>
+        
+      </div>
+    </div>
+    <div class="fade-in">
+      <div class="contact-form">
+        <div class="form-group">
+          <label class="form-label">الاسم</label>
+          <input type="text" class="form-input" placeholder="اسمك الكريم">
+        </div>
+        <div class="form-group">
+          <label class="form-label">البريد الإلكتروني</label>
+          <input type="email" class="form-input" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">الرسالة</label>
+          <textarea class="form-textarea" placeholder="أخبرني عن مشروعك أو فكرتك..."></textarea>
+        </div>
+        <button class="btn-send" onclick="this.textContent='تم الإرسال ✓';this.style.background='#6dbf8f';this.style.color='#0a1a10'">
+          إرسال الرسالة ←
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  © 2026 <span>وديع</span> — 
+Powerd by wadee
+</footer>
+
+<script>
+// ── GOLDEN PARTICLES ──
+const canvas = document.getElementById('hero-canvas');
+const ctx = canvas.getContext('2d');
+let pts = [];
+
+function resize() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; }
+function mkPt() {
+  return {
+    x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+    vx: (Math.random()-0.5)*0.35, vy: (Math.random()-0.5)*0.35,
+    r: Math.random()*1.8+0.4, a: Math.random()*0.45+0.08
+  };
+}
+function init() { resize(); pts = Array.from({length:70}, mkPt); }
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const light = document.documentElement.getAttribute('data-theme')==='light';
+  const col = light ? '160,120,40' : '201,168,76';
+  pts.forEach((p,i) => {
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0||p.x>canvas.width) p.vx*=-1;
+    if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${col},${p.a})`; ctx.fill();
+    pts.slice(i+1).forEach(q => {
+      const dx=p.x-q.x, dy=p.y-q.y, d=Math.sqrt(dx*dx+dy*dy);
+      if(d<110){
+        ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle=`rgba(${col},${0.06*(1-d/110)})`;
+        ctx.lineWidth=0.5; ctx.stroke();
+      }
+    });
+  });
+  requestAnimationFrame(draw);
+}
+window.addEventListener('resize', resize);
+init(); draw();
+
+// ── THEME ──
+const btn = document.getElementById('themeBtn');
+const ico = document.getElementById('themeIcon');
+const moon = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2"/>`;
+const sun  = `<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>`;
+let light = false;
+btn.addEventListener('click', () => {
+  light = !light;
+  document.documentElement.setAttribute('data-theme', light ? 'light' : '');
+  ico.innerHTML = light ? sun : moon;
+});
+
+// ── MOBILE ──
+document.getElementById('hamburger').addEventListener('click', () => {
+  document.getElementById('mobileMenu').classList.toggle('open');
+});
+function closeMobile() { document.getElementById('mobileMenu').classList.remove('open'); }
+
+// ── FADE IN ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach((e,i) => { if(e.isIntersecting) setTimeout(()=>e.target.classList.add('visible'), i*80); });
+}, {threshold:0.1});
+document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+
+// ── ACTIVE NAV ──
+const secs = document.querySelectorAll('section[id]');
+const navA = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  secs.forEach(s => { if(window.scrollY >= s.offsetTop-100) cur = s.id; });
+  navA.forEach(a => a.classList.toggle('active', a.getAttribute('href')==='#'+cur));
+});
+</script>
+</body>
+</html>
